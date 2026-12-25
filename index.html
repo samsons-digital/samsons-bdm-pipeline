@@ -224,7 +224,6 @@
     </div>
     <div class="head-actions">
       <span class="updated" id="updated"></span>
-      <button class="btn ghost" id="settingsBtn" title="Change backend link">Settings</button>
       <button class="btn ghost" id="refreshBtn">Refresh</button>
     </div>
   </div>
@@ -236,6 +235,7 @@
   </div>
 </div>
 
+<script src="/mjsr-staff-login/signin.js"></script>
 <script>
 (function(){
   "use strict";
@@ -278,9 +278,8 @@
 
   var content = document.getElementById("content");
   document.getElementById("refreshBtn").addEventListener("click", load);
-  document.getElementById("settingsBtn").addEventListener("click", function(){ showSetup(true); });
 
-  function getUrl(){ return localStorage.getItem(CONFIG_KEY) || BACKEND_URL; }
+  function getUrl(){ return BACKEND_URL; }
   function setUrl(u){ localStorage.setItem(CONFIG_KEY, u); }
 
   function esc(s){
@@ -312,12 +311,8 @@
     var url = getUrl();
     if(!url){ showSetup(false); return; }
     content.innerHTML = '<div class="state"><div class="spinner"></div><p>Loading pipeline data</p></div>';
-    fetch(url, { method:"GET" })
-      .then(function(r){ return r.text(); })
-      .then(function(txt){
-        var data;
-        try { data = JSON.parse(txt); }
-        catch(e){ throw new Error("The backend did not return valid data. Check that the Web app is deployed with access set to Anyone."); }
+    Staff.post(url, { action:"load" })
+      .then(function(data){
         if(!data.ok){ throw new Error(data.error || "Backend reported an error."); }
         allRows = (data.rows || []);
         var upd = document.getElementById("updated");
@@ -333,11 +328,9 @@
       '<div class="table-card"><div class="state">'+
       '<h2>Could not load data</h2>'+
       '<p>'+esc(msg)+'</p>'+
-      '<p style="margin-top:16px"><button class="btn" id="retryBtn">Try again</button> '+
-      '<button class="btn" id="cfgBtn">Change backend link</button></p>'+
+      '<p style="margin-top:16px"><button class="btn" id="retryBtn">Try again</button></p>'+
       '</div></div>';
     var rb=document.getElementById("retryBtn"); if(rb) rb.addEventListener("click", load);
-    var cb=document.getElementById("cfgBtn"); if(cb) cb.addEventListener("click", function(){ showSetup(true); });
   }
 
   /* ---------- filtering ---------- */
@@ -611,7 +604,8 @@
   }
 
   /* ---------- go ---------- */
-  load();
+  if(!window.Staff) showError("The sign-in did not load. Please refresh the page.");
+  else Staff.ready("samsons-bdm-pipeline").then(load);
 })();
 </script>
 </body>
